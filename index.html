@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Color Text Generator</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+<style>
+    body {
+        background-color: #f4f6f9; /* Clean, light background */
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        color: #212529;
+    }
+    
+    .app-card {
+        background: #ffffff;
+        border-radius: 16px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08); /* Soft drop shadow */
+    }
+
+    .preview-box {
+        font-size: 32px;
+        font-weight: 800;
+        word-break: break-word;
+        white-space: pre-wrap; /* FIX: This forces HTML to display all spaces */
+        text-align: center;
+        min-height: 80px;
+        background: #f8f9fa; /* Isolated light area to make colors pop */
+        border: 1px solid #e9ecef;
+        border-radius: 12px;
+        padding: 20px;
+    }
+
+    .codebox-container {
+        position: relative;
+    }
+
+    .codebox {
+        background: #1e1e24; /* Kept dark just for the code snippet */
+        color: #4af626;
+        padding: 20px;
+        border-radius: 12px;
+        font-family: 'Courier New', Courier, monospace;
+        font-size: 15px;
+        min-height: 80px;
+        white-space: pre-wrap;
+        word-break: break-word;
+    }
+
+    .copy-btn {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        transition: all 0.2s ease;
+    }
+
+    /* Custom range slider styling */
+    input[type=range]::-webkit-slider-thumb {
+        background: #0d6efd;
+    }
+</style>
+</head>
+
+<body>
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-7">
+            
+            <div class="app-card p-4 p-md-5 border">
+                <h2 class="text-center mb-4 fw-bold">🌈 Text Colorizer</h2>
+
+                <div class="mb-4">
+                    <input id="txt" class="form-control form-control-lg bg-light border-secondary-subtle shadow-none text-center" 
+                           placeholder="Type something awesome..." 
+                           oninput="convert()" autofocus>
+                </div>
+
+                <div class="mb-4">
+                    <label for="hueOffset" class="form-label text-muted small text-uppercase fw-bold">Rotate Colors (Hue Shift)</label>
+                    <input type="range" class="form-range" id="hueOffset" min="0" max="360" value="0" oninput="convert()">
+                </div>
+
+                <div class="mb-4">
+                    <label class="text-muted small text-uppercase fw-bold mb-2">Preview</label>
+                    <div id="preview" class="preview-box"></div>
+                </div>
+
+                <div class="codebox-container">
+                    <button id="copyBtn" class="btn btn-sm btn-outline-light copy-btn" onclick="copyCode()">
+                        <i class="bi bi-clipboard"></i> Copy
+                    </button>
+                    <div id="code" class="codebox"></div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+    // Grab DOM elements
+    const txtInput = document.getElementById('txt');
+    const hueOffsetInput = document.getElementById('hueOffset');
+    const codeOutput = document.getElementById('code');
+    const previewOutput = document.getElementById('preview');
+    const copyBtn = document.getElementById('copyBtn');
+
+    // Calculate color with offset for rotation
+    function rainbowColor(i, total, offset) {
+        let hue = (((i / total) * 360) + offset) % 360;      
+        return `hsl(${hue}, 100%, 50%)`;
+    }
+
+    // Convert HSL to Hex seamlessly
+    function hslToHex(hsl) {
+        let ctx = document.createElement("canvas").getContext("2d");
+        ctx.fillStyle = hsl;
+        return ctx.fillStyle; 
+    }
+
+    // Main conversion logic
+    function convert() {
+        let text = txtInput.value;
+        let offset = parseInt(hueOffsetInput.value);
+        let out = "";
+        let view = "";
+        
+        // Count non-space characters for smooth gradient calculation
+        let chars = [...text].filter(c => c !== " ").length;
+        let index = 0;
+
+        for(let c of text) {
+            if(c === " ") {
+                out += " ";
+                view += " "; 
+                continue;
+            }
+
+            let hsl = rainbowColor(index++, chars || 1, offset);
+            let hex = hslToHex(hsl);
+
+            out += `<color ${hex}>${c}`;
+            view += `<span style="color:${hex}">${c}</span>`;
+        }
+
+        codeOutput.innerText = out || "Code will appear here...";
+        previewOutput.innerHTML = view || '<span class="text-muted fs-5 fw-normal">Preview will appear here...</span>';
+    }
+
+    // Copy to clipboard functionality
+    function copyCode() {
+        const textToCopy = codeOutput.innerText;
+        
+        if (!textToCopy || textToCopy === "Code will appear here...") return;
+
+        navigator.clipboard.writeText(textToCopy).then(() => {
+            // Visual feedback
+            copyBtn.innerHTML = '<i class="bi bi-check2"></i> Copied!';
+            copyBtn.classList.replace('btn-outline-light', 'btn-success');
+            
+            // Reset button after 2 seconds
+            setTimeout(() => {
+                copyBtn.innerHTML = '<i class="bi bi-clipboard"></i> Copy';
+                copyBtn.classList.replace('btn-success', 'btn-outline-light');
+            }, 2000);
+        }).catch(err => {
+            console.error('Failed to copy text: ', err);
+        });
+    }
+
+    // Initialize with empty state text
+    convert();
+</script>
+
+</body>
+</html>
